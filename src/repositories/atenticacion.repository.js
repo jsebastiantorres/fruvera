@@ -24,8 +24,58 @@ export async function getRolUsuario() {
 }
 
 // CREAR el colaborador
-export async function createColaborador(objColaborador) {
-  return db.orm.public.Colaborador.create(objColaborador);
+// export async function createColaborador(objColaborador) {
+//   return db.orm.public.Colaborador.create(objColaborador);
+// }
+
+// CREAR el colaborador y usuario
+export async function createColaboradorUsuario(objColaboradorUsuario) {
+  return await db.transaction(async (tx) => {
+    console.log("entrandodo a repository createColaboradorUsuario");
+
+    // 1 validar que no exista el colaborador
+    const existeColaborador = await tx.orm.public.Colaborador.where({
+      documento: objColaboradorUsuario.documento,
+    }).first();
+
+    console.log(existeColaborador);
+
+    // 2 validar que no exista el usuario
+    const existeUsuario = await tx.orm.public.Usuario.where({
+      usuario: objColaboradorUsuario.usuario,
+    }).first();
+
+    if (existeColaborador) {
+      throw new Error("Ya existe un colaborador con este documento");
+    }
+
+    if (existeUsuario) {
+      throw new Error("Ya existe un usuario con este alias");
+    }
+
+    // 3. crear colaborador
+    const colaborador = {
+      nombres: objColaboradorUsuario.nombres,
+      apellidos: objColaboradorUsuario.apellidos,
+      documento: objColaboradorUsuario.documento,
+      telefono: objColaboradorUsuario.telefono,
+    };
+
+    const usuario = {
+      usuario: objColaboradorUsuario.usuario,
+      hashPassword: objColaboradorUsuario.hashPassword,
+      estadoUsuarioId: objColaboradorUsuario.estadoActivo,
+      rolId: objColaboradorUsuario.rol,
+      colaboradorId: objColaboradorUsuario.colaboradorCreado,
+    };
+
+    console.log(`colaborador ${colaborador.nombres}`);
+    console.log(`usuario ${usuario.usuario}`);
+
+    return {
+      mensaje: "todo bien hasta repository",
+    };
+  });
 }
 
 // CREAR el usuario

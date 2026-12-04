@@ -1,8 +1,8 @@
 // import de repository
-import {
-  existUsuario,
-  existDocumento,
-} from "../repositories/atenticacion.repository.js";
+// import {
+//   existUsuario,
+//   existDocumento,
+// } from "../repositories/atenticacion.repository.js";
 
 // expresiones regulares de texto y numeros
 const regexInvalido = /[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/; // para texto
@@ -24,7 +24,7 @@ export const validacionDatosRegistro = async (req, res, next) => {
   };
 
   try {
-    console.log("entrando al try");
+    console.log("entrando al try de middleware");
 
     // validacion que en el form se envie la contraseña
     if (!password) {
@@ -34,19 +34,19 @@ export const validacionDatosRegistro = async (req, res, next) => {
       });
     }
 
-    // verificar si ya existe un colaborador con el documento enviado en el form
-    const documentoExiste = await existDocumento(documento);
-    if (documentoExiste) {
-      return res.status(409).json({
-        mensaje: `Ya existe otro colaborador con el documento: ${documento}`,
-      });
-    }
+    // // verificar si ya existe un colaborador con el documento enviado en el form
+    // const documentoExiste = await existDocumento(documento);
+    // if (documentoExiste) {
+    //   return res.status(409).json({
+    //     mensaje: `Ya existe otro colaborador con el documento: ${documento}`,
+    //   });
+    // }
 
-    // verificar si el usuario ya existe en base de datos
-    const usuarioExiste = await existUsuario(usuario);
-    if (usuarioExiste) {
-      return res.status(409).json({ mensaje: "El usuario ya existe" });
-    }
+    // // verificar si el usuario ya existe en base de datos
+    // const usuarioExiste = await existUsuario(usuario);
+    // if (usuarioExiste) {
+    //   return res.status(409).json({ mensaje: "El usuario ya existe" });
+    // }
 
     // validaciones generales
     for (const [nombreCampo, campo] of Object.entries(campos)) {

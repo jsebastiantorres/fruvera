@@ -9,11 +9,12 @@ import {
   getAllRoles,
   getAllEstados,
   getRolUsuario,
-  createColaborador,
+  // createColaborador,
   createUsuario,
   getUsuarioLogin,
   resetPassword,
   changeEstado,
+  createColaboradorUsuario,
 } from "../repositories/atenticacion.repository.js";
 
 // CONTROLLER SECUNDARIOS NECESARIOS
@@ -115,7 +116,16 @@ export const registrarUsuario = async (req, res) => {
     const { nombres, apellidos, documento, telefono, usuario, password } =
       req.body;
 
+    // hasheo de contraseña
     const hashPassword = await bcrypt.hash(password, 10);
+
+      // estado activo por default
+    const estados = await getAllEstados();
+    const estadoActivo = estados.find((e) => e.nombre === "activo");
+
+    // rol usuario por default
+    const rol = await getRolUsuario();
+
 
     // crear el nuevo colaborador en tabla colaborador y retornar el id
     // crear el colaborador
@@ -124,41 +134,22 @@ export const registrarUsuario = async (req, res) => {
       apellidos: apellidos,
       documento: documento,
       telefono: telefono,
-    };
-
-    // obtener colaborador_id
-    const colaboradorCreado = await createColaborador(nuevoColaborador);
-
-    // estado activo por default
-    const estados = await getAllEstados();
-    const estadoActivo = estados.find((e) => e.nombre === "activo");
-    // console.log(estadoActivo.id);
-
-    // rol usuario por default
-    const rol = await getRolUsuario();
-    console.log(rol);
-
-    console.log(
-      `${colaboradorCreado.id}, estado: ${estadoActivo.id}, rol: ${[rol.id, rol.nombre]}`,
-    );
-
-    // crear el nuevo usuario con usuario contraseña y id colaborador
-    const nuevoUsuario = {
       usuario: usuario,
       hashPassword: hashPassword,
       estadoUsuarioId: estadoActivo.id,
       rolId: rol.id,
-      colaboradorId: colaboradorCreado.id,
     };
 
-    const usuarioCreado = await createUsuario(nuevoUsuario);
+    // obtener colaborador_id
+    const colaboradorCreado = await createColaboradorUsuario(nuevoColaborador);
 
-    console.log(`usuarioCreado ${usuarioCreado}`);
-
-    // Registro correto se devuelve solo el alias
-    console.log("usuario registrado");
+    // confirmar en consola la creacion de colaborador y usuario 
+    console.log(
+      `${colaboradorCreado.id}, estado: ${estadoActivo.id}, rol: ${[rol.id, rol.nombre]}`,
+    );
+    
     res.status(200).json({
-      usuario: usuarioCreado.usuario,
+      usuario: colaboradorCreado.usuario,
     });
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -179,12 +170,10 @@ export const resetearPassword = async (req, res) => {
       obtenerUsuario.estadoUsuarioId != 1 ||
       obtenerUsuario.rolId == 1
     ) {
-      return res
-        .status(401)
-        .json({
-          message:
-            "No tiene permiso para esta operación, contacte al adminstrador del sistema",
-        });
+      return res.status(401).json({
+        message:
+          "No tiene permiso para esta operación, contacte al adminstrador del sistema",
+      });
     }
 
     const passwordHashed = await bcrypt.hash(nueva_password, 10);
