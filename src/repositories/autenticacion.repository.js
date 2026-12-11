@@ -46,11 +46,13 @@ export async function createColaboradorUsuario(objColaboradorUsuario) {
     }).first();
 
     if (existeColaborador) {
-      throw new Error("Ya existe un colaborador con este documento");
+      throw new Error(
+        "Ya existe un usuario registrado con ese número de documento",
+      );
     }
 
     if (existeUsuario) {
-      throw new Error("Ya existe un usuario con este alias");
+      throw new Error("El nombre de usuario ya está en uso, elige otro");
     }
 
     // 3. crear colaborador
@@ -61,20 +63,24 @@ export async function createColaboradorUsuario(objColaboradorUsuario) {
       telefono: objColaboradorUsuario.telefono,
     };
 
+    const colaboradorCreado =
+      await tx.orm.public.Colaborador.create(colaborador);
+
+    // 4. crear usuario
     const usuario = {
       usuario: objColaboradorUsuario.usuario,
       hashPassword: objColaboradorUsuario.hashPassword,
-      estadoUsuarioId: objColaboradorUsuario.estadoActivo,
-      rolId: objColaboradorUsuario.rol,
-      colaboradorId: objColaboradorUsuario.colaboradorCreado,
+      estadoUsuarioId: objColaboradorUsuario.estadoUsuarioId,
+      rolId: objColaboradorUsuario.rolId,
+      colaboradorId: colaboradorCreado.id,
     };
 
-    console.log(`colaborador ${colaborador.nombres}`);
-    console.log(`usuario ${usuario.usuario}`);
+    const usuarioCreado = await tx.orm.public.Usuario.create(usuario);
 
-    return {
-      mensaje: "todo bien hasta repository",
-    };
+    console.log(`colaborador ${colaboradorCreado.id}`);
+    console.log(`usuario ${usuarioCreado.id}`);
+
+    return { usuario: usuarioCreado.usuario };
   });
 }
 

@@ -6,7 +6,7 @@ import {
   registrarUsuario,
   obtenerRoles,
   obtenerEstados,
-  inciarSesion,
+  iniciarSesion,
   resetearPassword,
   cambiarEstado,
 } from "../controllers/autenticacion.controller.js";
@@ -31,7 +31,7 @@ router.post(
 );
 
 // iniciar sesion
-router.post("/login", validacionLogin, inciarSesion);
+router.post("/login", validacionLogin, iniciarSesion);
 
 // resetar contraseñas
 router.post(

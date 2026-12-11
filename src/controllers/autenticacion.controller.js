@@ -15,7 +15,7 @@ import {
   resetPassword,
   changeEstado,
   createColaboradorUsuario,
-} from "../repositories/atenticacion.repository.js";
+} from "../repositories/autenticacion.repository.js";
 
 // CONTROLLER SECUNDARIOS NECESARIOS
 // Obtener roles
@@ -27,7 +27,7 @@ export const obtenerRoles = async (req, res) => {
 
     res.status(200).json({ message: "Roles", roles: roles });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    res.status(500).json({ error: error.message });
   }
 };
 
@@ -39,12 +39,12 @@ export const obtenerEstados = async (req, res) => {
     console.log(estados);
     res.status(200).json({ message: "Estados", estados: estados });
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    res.status(500).json({ message: error.message });
   }
 };
 
 // INICIAR SESION
-export const inciarSesion = async (req, res) => {
+export const iniciarSesion = async (req, res) => {
   console.log("iniciar sesion");
   const { usuario, password } = req.body;
   try {
@@ -52,9 +52,7 @@ export const inciarSesion = async (req, res) => {
     const obtenerUsuarioLogin = await getUsuarioLogin(usuario);
 
     if (!obtenerUsuarioLogin || obtenerUsuarioLogin.estadoUsuarioId != 1) {
-      return res
-        .status(401)
-        .json({ message: "no se encuentra el usuario o esta inactivo" });
+      return res.status(404).json({ message: "credenciales inválidas" });
     }
 
     // verificar password
@@ -65,9 +63,9 @@ export const inciarSesion = async (req, res) => {
 
     console.log(`validacionDePassword ${validacionDePassword}`);
 
-    // validaciones password
-    if (!obtenerUsuarioLogin || !validacionDePassword) {
-      return res.status(401).json({ error: "Caredenciales inválidas" });
+    // validación password
+    if (!validacionDePassword) {
+      return res.status(404).json({ error: "Caredenciales inválidas" });
     }
 
     // SESSION
@@ -113,19 +111,23 @@ export const registrarUsuario = async (req, res) => {
   try {
     console.log("entrando al controlador de registro");
 
-    const { nombres, apellidos, documento, telefono, usuario, password } =
-      req.body;
+    const { nombres, apellidos, documento, telefono, password } = req.body;
+    
+    // convertir usuario en minuscula para evitar duplicados
+    const { usuario } = req.body;
+
+    const usuarioMinuscula = usuario.trim().toLowerCase()  
 
     // hasheo de contraseña
     const hashPassword = await bcrypt.hash(password, 10);
 
-      // estado activo por default
+    // estado activo por default id=1 "activo"
     const estados = await getAllEstados();
-    const estadoActivo = estados.find((e) => e.nombre === "activo");
+
+    const estadoActivo = estados.find((e) => e.id === 1);
 
     // rol usuario por default
     const rol = await getRolUsuario();
-
 
     // crear el nuevo colaborador en tabla colaborador y retornar el id
     // crear el colaborador
@@ -134,7 +136,7 @@ export const registrarUsuario = async (req, res) => {
       apellidos: apellidos,
       documento: documento,
       telefono: telefono,
-      usuario: usuario,
+      usuario: usuarioMinuscula,
       hashPassword: hashPassword,
       estadoUsuarioId: estadoActivo.id,
       rolId: rol.id,
@@ -143,16 +145,16 @@ export const registrarUsuario = async (req, res) => {
     // obtener colaborador_id
     const colaboradorCreado = await createColaboradorUsuario(nuevoColaborador);
 
-    // confirmar en consola la creacion de colaborador y usuario 
+    // confirmar en consola la creacion de colaborador y usuario
     console.log(
       `${colaboradorCreado.id}, estado: ${estadoActivo.id}, rol: ${[rol.id, rol.nombre]}`,
     );
-    
+
     res.status(200).json({
       usuario: colaboradorCreado.usuario,
     });
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    res.status(409).json({ message: error.message });
   }
 };
 
@@ -181,7 +183,7 @@ export const resetearPassword = async (req, res) => {
 
     res.status(200).json({ message: "proceso completado" });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    res.status(500).json({ error: error.message });
   }
 };
 
@@ -192,32 +194,32 @@ export const cambiarEstado = async (req, res) => {
   try {
     console.log(usuario);
     // buscar y actualizar el estado del usuario
-    const obtenerUsuario = await getUsuarioLogin(usuario);
-    console.log(obtenerUsuario);
+    const usuarioEncontrado = await getUsuarioLogin(usuario);
+    console.log(usuarioEncontrado);
 
-    if (!obtenerUsuario) {
+    if (!usuarioEncontrado) {
       return res.status(401).json({ message: "no se encuentra el usuario" });
     }
 
-    if (obtenerUsuario.rolId === 1) {
+    if (usuarioEncontrado.rolId === 1) {
       return res.status(401).json({ message: "no autorizado" });
     }
 
     // de activo a inactivo
-    if (obtenerUsuario.estadoUsuarioId == 1) {
+    if (usuarioEncontrado.estadoUsuarioId == 1) {
       let nuevoEstado = 2;
       const actualizarEstado = await changeEstado(
-        obtenerUsuario.usuario,
+        usuarioEncontrado.usuario,
         nuevoEstado,
       );
       return res.status(200).json({ message: "se ha 'inactivado' el usuario" });
     }
 
     // de inactivo a activo
-    if (obtenerUsuario.estadoUsuarioId != 1) {
+    if (usuarioEncontrado.estadoUsuarioId != 1) {
       let nuevoEstado = 1;
       const actualizarEstado = await changeEstado(
-        obtenerUsuario.usuario,
+        usuarioEncontrado.usuario,
         nuevoEstado,
       );
       return res.status(200).json({ message: "se ha 'activado' el usuario" });

@@ -1,8 +1,4 @@
-// import de repository
-// import {
-//   existUsuario,
-//   existDocumento,
-// } from "../repositories/atenticacion.repository.js";
+
 
 // expresiones regulares de texto y numeros
 const regexInvalido = /[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/; // para texto
@@ -120,7 +116,7 @@ export const validacionLogin = async (req, res, next) => {
     if (usuario.length < 4 || usuario.length > 15) {
       return res.status(400).json({
         error: "Bad Request",
-        message: `Verificar el usuario e intentar nuevamente`,
+        message: `Credenciales inválidas`,
       });
     }
     return next();
@@ -163,7 +159,7 @@ export const validacionReseteo = async (req, res, next) => {
     if (usuario.length < 4 || usuario.length > 15) {
       return res.status(400).json({
         error: "Bad Request",
-        message: `Verificar el usuario e intentar nuevamente`,
+        message: `Credenciales inválidas`,
       });
     }
     return next();
