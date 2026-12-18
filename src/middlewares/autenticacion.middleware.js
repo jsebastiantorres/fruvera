@@ -1,7 +1,5 @@
-
-
 // expresiones regulares de texto y numeros
-const regexInvalido = /[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/; // para texto
+const regexInvalido = /[^a-zA-ZáéíóúÁÉÍÓÚñÑ]/; // para texto
 const regexSoloNumeros = /^[0-9]+$/; // para numero
 
 // validacion de registro
@@ -105,10 +103,28 @@ export const validacionLogin = async (req, res, next) => {
   const { usuario, password } = req.body;
 
   try {
+    // Verificar que tengan contenido
     if (!usuario || !password) {
       return res.status(400).json({
         error: "Bad Request",
         message: `los campos son abligatorios.`,
+      });
+    }
+
+    // validacion de tipo y eliminacion espacios
+    const tieneEspacio = /\s/;
+    if (tieneEspacio.test(usuario) || tieneEspacio.test(password)) {
+      return res.status(400).json({
+        error: "Bad Request",
+        message: `los campos contienen espacios`,
+      });
+    }
+
+    // que el contenido no sean caracteres especiales
+    if (regexInvalido.test(usuario)) {
+      return res.status(400).json({
+        error: "Bad Request",
+        message: `no se admiten caracteres especiale en el usuario`,
       });
     }
 
